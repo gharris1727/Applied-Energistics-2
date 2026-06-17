@@ -70,6 +70,10 @@ public final class AEItemKey extends AEKey {
      * Max stack size cache, or {@code -1} if not initialized.
      */
     private int maxStackSize = -1;
+    /**
+     * Max damage cache, or {@code -1} if not initialized.
+     */
+    private int maxDamage = -1;
 
     private AEItemKey(Item item, InternedTag internedTag, InternedTag internedCaps) {
         this.item = item;
@@ -223,7 +227,7 @@ public final class AEItemKey extends AEKey {
     }
 
     /**
-     * @see ItemStack#getMaxDamage()
+     * @see ItemStack#getDamageValue()
      */
     @Override
     public int getFuzzySearchValue() {
@@ -231,11 +235,17 @@ public final class AEItemKey extends AEKey {
     }
 
     /**
-     * @see ItemStack#getDamageValue()
+     * @see ItemStack#getMaxDamage()
      */
     @Override
     public int getFuzzySearchMaxValue() {
-        return getReadOnlyStack().getMaxDamage();
+        int ret = maxDamage;
+
+        if (ret == -1) {
+            maxDamage = ret = getReadOnlyStack().getMaxDamage();
+        }
+
+        return ret;
     }
 
     @Override
