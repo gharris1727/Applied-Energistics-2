@@ -107,7 +107,11 @@ public final class KeyCounter implements Iterable<Object2LongMap.Entry<AEKey>> {
      * Removes the given key from this counter, and returns the old value (or 0).
      */
     public long remove(AEKey key) {
-        var subIndex = getSubIndex(key);
+        Objects.requireNonNull(key);
+        var subIndex = lists.get(key.getPrimaryKey());
+        if (subIndex == null) {
+            return 0;
+        }
         var ret = subIndex.remove(key);
         if (subIndex.isEmpty()) {
             lists.remove(key.getPrimaryKey());
