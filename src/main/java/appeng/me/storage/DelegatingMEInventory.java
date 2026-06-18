@@ -57,11 +57,6 @@ public class DelegatingMEInventory implements MEStorage {
     }
 
     @Override
-    public KeyCounter getAvailableStacks() {
-        return delegate.getAvailableStacks();
-    }
-
-    @Override
     public Component getDescription() {
         return delegate.getDescription();
     }

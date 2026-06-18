@@ -57,9 +57,4 @@ public final class SupplierStorage implements MEStorage {
     public Component getDescription() {
         return getDelegate().getDescription();
     }
-
-    @Override
-    public KeyCounter getAvailableStacks() {
-        return getDelegate().getAvailableStacks();
-    }
 }

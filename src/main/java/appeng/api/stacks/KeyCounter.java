@@ -23,14 +23,12 @@
 
 package appeng.api.stacks;
 
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
+import com.google.common.base.Predicates;
 import com.google.common.collect.Iterators;
 
 import it.unimi.dsi.fastutil.objects.*;
@@ -44,6 +42,8 @@ import appeng.api.config.FuzzyMode;
 public final class KeyCounter implements Iterable<Object2LongMap.Entry<AEKey>> {
     // Maximum number of types expected in this counter.
     private int expectedTypes;
+    private final Stack<Predicate<AEKey>> keyPredicates;
+    private Predicate<AEKey> activePredicate;
     // First map contains a mapping from AEKey#primaryKey
     private Reference2ObjectMap<Object, VariantCounter> lists;
 
@@ -54,6 +54,9 @@ public final class KeyCounter implements Iterable<Object2LongMap.Entry<AEKey>> {
     public KeyCounter(int expectedTypes) {
         this.expectedTypes = expectedTypes;
         lists = new Reference2ObjectOpenHashMap<>(expectedTypes);
+        keyPredicates = new Stack<>();
+        activePredicate = Predicates.alwaysTrue();
+        keyPredicates.push(activePredicate);
     }
 
     public void ensureCapacity(int expectedTypes) {
@@ -66,6 +69,22 @@ public final class KeyCounter implements Iterable<Object2LongMap.Entry<AEKey>> {
             Reference2ObjectOpenHashMap<Object, VariantCounter> resized = new Reference2ObjectOpenHashMap<>(expectedTypes);
             resized.putAll(lists);
             lists = resized;
+        }
+    }
+
+    public PopPredicate pushPredicate(Predicate<AEKey> predicate) {
+        activePredicate = keyPredicates.peek().and(predicate);
+        keyPredicates.push(activePredicate);
+        return new PopPredicate();
+    }
+
+    public class PopPredicate implements AutoCloseable {
+        private final AtomicBoolean open = new AtomicBoolean(true);
+        @Override
+        public void close() {
+            if (open.getAndSet(false)) {
+                keyPredicates.pop();
+            }
         }
     }
 
@@ -93,12 +112,8 @@ public final class KeyCounter implements Iterable<Object2LongMap.Entry<AEKey>> {
 
     public void addAll(KeyCounter other) {
         for (var entry : other.lists.entrySet()) {
-            var ourSubIndex = lists.get(entry.getKey());
-            if (ourSubIndex == null) {
-                lists.put(entry.getKey(), entry.getValue().copy());
-            } else {
-                ourSubIndex.addAll(entry.getValue());
-            }
+            var ourSubIndex = lists.computeIfAbsent(entry.getKey(), k -> new VariantCounter());
+            ourSubIndex.addAll(entry.getValue(), activePredicate);
         }
     }
 
@@ -117,7 +132,9 @@ public final class KeyCounter implements Iterable<Object2LongMap.Entry<AEKey>> {
 
     public void add(AEKey key, long amount) {
         Objects.requireNonNull(key, "key");
-        getSubIndex(key).add(key, amount);
+        if (activePredicate.test(key)) {
+            getSubIndex(key).add(key, amount);
+        }
     }
 
     /**
@@ -136,11 +153,7 @@ public final class KeyCounter implements Iterable<Object2LongMap.Entry<AEKey>> {
         if (subIndex == null) {
             return 0;
         }
-        var ret = subIndex.remove(key);
-        if (subIndex.isEmpty()) {
-            lists.remove(key.getPrimaryKey());
-        }
-        return ret;
+        return subIndex.remove(key);
     }
 
     public void set(AEKey key, long amount) {

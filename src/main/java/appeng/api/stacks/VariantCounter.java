@@ -2,6 +2,7 @@ package appeng.api.stacks;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMaps;
@@ -173,9 +174,11 @@ class VariantCounter implements Iterable<Object2LongMap.Entry<AEKey>> {
         return 0;
     }
 
-    public void addAll(VariantCounter other) {
+    public void addAll(VariantCounter other, Predicate<AEKey> predicate) {
         for (var entry : other) {
-            add(entry.getKey(), entry.getLongValue());
+            if (predicate.test(entry.getKey())) {
+                add(entry.getKey(), entry.getLongValue());
+            }
         }
     }
 

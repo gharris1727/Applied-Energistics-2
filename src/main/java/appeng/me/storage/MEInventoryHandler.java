@@ -113,11 +113,8 @@ public class MEInventoryHandler extends DelegatingMEInventory {
                 if (!this.allowExtraction) {
                     return;
                 }
-
-                for (var entry : getDelegate().getAvailableStacks()) {
-                    if (canExtract(entry.getKey())) {
-                        out.add(entry.getKey(), entry.getLongValue());
-                    }
+                try (KeyCounter.PopPredicate pop = out.pushPredicate(this::canExtract)) {
+                    super.getAvailableStacks(out);
                 }
             }
         } finally {
