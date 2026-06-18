@@ -24,9 +24,11 @@ import appeng.api.stacks.KeyCounter;
 public class PrecisePriorityList implements IPartitionList {
 
     private final KeyCounter list;
+    private final boolean isEmpty;
 
     public PrecisePriorityList(KeyCounter in) {
         this.list = in;
+        this.isEmpty = in.isEmpty();
     }
 
     @Override
@@ -36,7 +38,7 @@ public class PrecisePriorityList implements IPartitionList {
 
     @Override
     public boolean isEmpty() {
-        return this.list.isEmpty();
+        return this.isEmpty;
     }
 
     @Override

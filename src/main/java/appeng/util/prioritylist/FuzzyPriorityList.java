@@ -26,10 +26,12 @@ public class FuzzyPriorityList implements IPartitionList {
 
     private final KeyCounter list;
     private final FuzzyMode mode;
+    private boolean isEmpty;
 
     public FuzzyPriorityList(KeyCounter in, FuzzyMode mode) {
         this.list = in;
         this.mode = mode;
+        this.isEmpty = in.isEmpty();
     }
 
     @Override
@@ -39,7 +41,7 @@ public class FuzzyPriorityList implements IPartitionList {
 
     @Override
     public boolean isEmpty() {
-        return this.list.isEmpty();
+        return this.isEmpty;
     }
 
     @Override
