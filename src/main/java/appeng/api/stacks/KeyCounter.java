@@ -42,15 +42,31 @@ import appeng.api.config.FuzzyMode;
  * Associates a generic value of type T with AE keys and makes key/value pairs searchable with fuzzy mode semantics.
  */
 public final class KeyCounter implements Iterable<Object2LongMap.Entry<AEKey>> {
+    // Maximum number of types expected in this counter.
+    private int expectedTypes;
     // First map contains a mapping from AEKey#primaryKey
-    private final Reference2ObjectMap<Object, VariantCounter> lists;
+    private Reference2ObjectMap<Object, VariantCounter> lists;
 
     public KeyCounter() {
-        lists = new Reference2ObjectOpenHashMap<>();
+        this(16);
     }
 
     public KeyCounter(int expectedTypes) {
+        this.expectedTypes = expectedTypes;
         lists = new Reference2ObjectOpenHashMap<>(expectedTypes);
+    }
+
+    public void ensureCapacity(int expectedTypes) {
+        // The backing map does not have a native ensureCapacity, so implement it ourselves.
+        // It does auto-resize when adding items, but also shrinks back to the initial size upon item removal
+        // This shrinking saves memory, but causes additional allocations which we would like to avoid
+        if (this.expectedTypes < expectedTypes) {
+            // Jump by a minimum of 2x in case the new size is only marginally larger.
+            this.expectedTypes = Math.max(this.expectedTypes * 2, expectedTypes);
+            Reference2ObjectOpenHashMap<Object, VariantCounter> resized = new Reference2ObjectOpenHashMap<>(expectedTypes);
+            resized.putAll(lists);
+            lists = resized;
+        }
     }
 
     public Collection<Object2LongMap.Entry<AEKey>> findFuzzy(AEKey key, FuzzyMode fuzzy) {

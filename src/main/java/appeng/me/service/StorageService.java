@@ -98,6 +98,7 @@ public class StorageService implements IStorageService, IGridServiceProvider {
         next = old;
 
         // Get the latest contents of the storage
+        next.ensureCapacity(storage.getEstimatedStackCount());
         storage.getAvailableStacks(next);
         next.removeEmptySubmaps();
 
